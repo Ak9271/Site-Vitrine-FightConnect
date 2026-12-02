@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIGHT CONNECT — Trouve ton partenaire de combat</title>
+<meta name="description" content="FIGHT CONNECT : l'app pour trouver des sparring-partners, coachs et clubs de sports de combat près de chez toi. Lancement bientôt — rejoins la liste d'attente.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   FIGHT CONNECT — DA : noir / blanc / rouge, rendu brut
+   ========================================================= */
+:root{
+  --black:#0A0A0A; --block:#1A1A1A; --block-2:#222222; --line:#2E2E2E;
+  --white:#FFFFFF; --grey:#BDBDBD;
+  --red:#D43B33; --red-hot:#EA4238; /* survol : rouge plus vif */
+  --display:'Anton','Bebas Neue',Impact,'Arial Narrow Bold',sans-serif;
+  --body:'Inter','Open Sans',system-ui,-apple-system,sans-serif;
+  --wrap:1200px; --pad:20px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--black);color:var(--grey);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad)}
+.red{color:var(--red)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* --- Typo --- */
+.display{font-family:var(--display);font-weight:400;text-transform:uppercase;color:var(--white);line-height:.92;letter-spacing:.005em}
+.kicker{display:block;font-family:var(--body);font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin-bottom:18px}
+.h2{font-size:clamp(44px,9vw,96px);margin-bottom:24px}
+.lead{font-size:clamp(16px,2.2vw,19px);color:var(--grey);max-width:620px}
+
+/* --- Boutons --- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 26px;background:var(--red);color:var(--white);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--red);transition:background .2s,border-color .2s,transform .2s}
+.btn:hover,.btn:focus-visible{background:var(--red-hot);border-color:var(--red-hot);transform:translateY(-2px)}
+.btn--ghost{background:transparent;border-color:var(--line);color:var(--white)}
+.btn--ghost:hover,.btn--ghost:focus-visible{background:transparent;border-color:var(--white)}
+.btn--sm{padding:11px 16px;font-size:12px}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+
+/* --- Header --- */
+.header{position:fixed;inset:0 0 auto 0;z-index:50;background:rgba(10,10,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.logo{font-family:var(--display);font-size:24px;letter-spacing:.02em;color:var(--white);white-space:nowrap}
+.nav{display:none;gap:28px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.nav a{color:var(--grey);transition:color .2s}
+.nav a:hover{color:var(--white)}
+.header .btn--sm .long{display:none}
+
+/* --- Hero --- */
+.hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:110px 0 70px;overflow:hidden}
+.hero::before{ /* grand chiffre/texte fantôme en fond, type affiche de combat */
+  content:"FIGHT";position:absolute;right:-4vw;bottom:-6vw;font-family:var(--display);font-size:44vw;line-height:.8;color:var(--block);z-index:0;pointer-events:none;user-select:none}
+.hero .wrap{position:relative;z-index:1;width:100%}
+.badge{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--red);color:var(--white);font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;margin-bottom:28px}
+.badge i{width:8px;height:8px;background:var(--red);display:block;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.2}}
+.hero h1{font-size:clamp(58px,14vw,178px);margin-bottom:26px}
+.hero .lead{margin-bottom:36px}
+.countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);max-width:560px;margin-bottom:36px}
+.countdown div{background:var(--block);padding:16px 8px;text-align:center}
+.countdown b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(34px,8vw,56px);color:var(--white);line-height:1}
+.countdown span{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--grey)}
+.countdown-label{font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:10px;color:var(--grey)}
+.countdown-label strong{color:var(--white)}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px}
+
+/* --- Bandeau disciplines --- */
+.ticker{border-block:1px solid var(--line);background:var(--block);overflow:hidden;white-space:nowrap}
+.ticker-track{display:inline-flex;animation:ticker 32s linear infinite}
+.ticker span{font-family:var(--display);font-size:22px;color:var(--white);padding:14px 22px;text-transform:uppercase}
+.ticker span.dot{color:var(--red);padding:14px 0}
+@keyframes ticker{to{transform:translateX(-50%)}}
+
+/* --- Sections --- */
+section.block{padding:96px 0;border-bottom:1px solid var(--line)}
+.grid-3{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:48px}
+.card{background:var(--block);padding:32px 26px;transition:background .25s}
+.card:hover{background:var(--block-2)}
+.card .num{font-family:var(--display);font-size:15px;color:var(--red);letter-spacing:.1em;display:block;margin-bottom:28px}
+.card h3{font-family:var(--display);font-weight:400;font-size:32px;line-height:1;color:var(--white);text-transform:uppercase;margin-bottom:14px}
+.card p{font-size:15px}
+.card svg{width:34px;height:34px;stroke:var(--white);fill:none;stroke-width:1.6;margin-bottom:22px}
+
+.steps{margin-top:48px;border-top:1px solid var(--line)}
+.step{display:grid;grid-template-columns:auto 1fr;gap:18px 24px;align-items:center;padding:30px 0;border-bottom:1px solid var(--line)}
+.step .big{font-family:var(--display);font-size:clamp(76px,16vw,150px);line-height:.8;color:var(--red);min-width:1.1ch}
+.step h3{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,46px);line-height:1;color:var(--white);text-transform:uppercase;margin-bottom:8px}
+.step p{max-width:520px}
+
+/* --- Questionnaire --- */
+.quiz{margin-top:44px;background:var(--block);border:1px solid var(--line);max-width:820px}
+.quiz-head{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;background:var(--red);color:var(--white);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.progress{height:4px;background:var(--block-2)}
+.progress i{display:block;height:100%;width:0;background:var(--red);transition:width .35s ease}
+.quiz-body{padding:30px 22px 26px;min-height:380px;display:flex;flex-direction:column}
+.q-title{font-family:var(--display);font-weight:400;font-size:clamp(30px,6vw,48px);line-height:1;color:var(--white);text-transform:uppercase;margin-bottom:8px}
+.q-hint{font-size:13px;color:var(--grey);margin-bottom:24px}
+.opts{display:grid;grid-template-columns:1fr;gap:10px}
+.opt{position:relative;display:flex;align-items:center;gap:12px;padding:15px 16px;background:var(--block-2);border:1px solid var(--line);color:var(--white);font-weight:600;font-size:15px;text-align:left;transition:border-color .2s,background .2s}
+.opt:hover{border-color:var(--grey)}
+.opt .box{flex:0 0 18px;height:18px;border:1px solid var(--grey);display:grid;place-items:center}
+.opt[aria-pressed="true"],.opt[aria-checked="true"]{border-color:var(--red);background:#2a1514}
+.opt[aria-pressed="true"] .box,.opt[aria-checked="true"] .box{background:var(--red);border-color:var(--red)}
+.opt[aria-pressed="true"] .box::after,.opt[aria-checked="true"] .box::after{content:"";width:6px;height:10px;border:solid var(--white);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.scale .opt{flex-direction:column;justify-content:center;padding:18px 4px;font-family:var(--display);font-size:38px;font-weight:400;line-height:1;text-align:center}
+.scale-legend{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:10px}
+.field{width:100%;padding:16px;background:var(--block-2);border:1px solid var(--line);color:var(--white);font:inherit;font-size:17px;border-radius:0;-webkit-appearance:none}
+.field:focus{outline:none;border-color:var(--red)}
+.field::placeholder{color:#777}
+.consent{display:flex;gap:12px;align-items:flex-start;margin-top:18px;font-size:13px;line-height:1.5;cursor:pointer}
+.consent input{appearance:none;flex:0 0 18px;height:18px;margin-top:2px;border:1px solid var(--grey);background:var(--block-2);display:grid;place-items:center;cursor:pointer;border-radius:0}
+.consent input:checked{background:var(--red);border-color:var(--red)}
+.consent input:checked::after{content:"";width:5px;height:9px;border:solid var(--white);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.consent a{color:var(--white);text-decoration:underline}
+.error{color:var(--red);font-size:13px;font-weight:600;min-height:20px;margin-top:12px}
+.quiz-nav{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:24px}
+.done{text-align:left;padding:10px 0}
+.done .display{font-size:clamp(54px,12vw,110px);margin-bottom:20px}
+.done p{margin-bottom:26px;max-width:520px}
+.anim-in{animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* --- Lancement --- */
+.launch{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:44px}
+.launch > div{background:var(--block);padding:32px 24px}
+.launch-date{font-family:var(--display);font-size:clamp(60px,13vw,130px);line-height:.9;color:var(--white);text-transform:uppercase}
+.launch-date small{display:block;font-family:var(--body);font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--red);margin-bottom:12px}
+table.perks{width:100%;border-collapse:collapse;font-size:15px}
+.perks th{background:var(--red);color:var(--white);text-align:left;padding:12px 14px;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+.perks td{padding:16px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.perks td:first-child{color:var(--white);font-weight:700;white-space:nowrap;padding-right:8px}
+.stores{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.store{display:flex;align-items:center;gap:12px;padding:12px 18px;border:1px solid var(--line);background:var(--block-2);color:var(--white);opacity:.75;cursor:not-allowed}
+.store svg{width:24px;height:24px;fill:var(--white)}
+.store small{display:block;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--red);font-weight:700}
+.store b{font-size:16px;font-weight:700}
+
+/* --- Footer --- */
+footer{padding:56px 0 40px}
+.foot{display:flex;flex-direction:column;gap:28px}
+.foot .logo{font-size:40px}
+.socials{display:flex;gap:10px}
+.socials a{width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);transition:border-color .2s,background .2s}
+.socials a:hover{border-color:var(--red);background:var(--red)}
+.socials svg{width:20px;height:20px;fill:var(--white)}
+.legal{font-size:12px;color:#8a8a8a;display:flex;flex-wrap:wrap;gap:8px 20px}
+.legal button{text-decoration:underline;font-size:12px;color:#8a8a8a}
+.legal button:hover{color:var(--white)}
+
+/* --- Modales (mentions / admin) --- */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:none;align-items:flex-start;justify-content:center;padding:70px 16px;overflow-y:auto}
+.modal.open{display:flex}
+.modal-box{background:var(--block);border:1px solid var(--line);max-width:760px;width:100%;padding:28px 22px;position:relative}
+.modal-box h3{font-family:var(--display);font-weight:400;font-size:38px;color:var(--white);text-transform:uppercase;margin-bottom:16px}
+.modal-box h4{color:var(--white);font-size:14px;letter-spacing:.1em;text-transform:uppercase;margin:18px 0 6px}
+.modal-box p{font-size:14px}
+.close{position:absolute;top:14px;right:16px;font-size:26px;color:var(--white);line-height:1}
+.kpis{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin:18px 0}
+.kpi{background:var(--block-2);padding:18px}
+.kpi small{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--red);font-weight:700}
+.kpi b{font-family:var(--display);font-weight:400;font-size:46px;color:var(--white);line-height:1.1}
+.kpi span{font-size:13px}
+.admin-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.admin-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:18px;display:block;overflow-x:auto;white-space:nowrap}
+.admin-table th{background:var(--red);color:var(--white);padding:8px 10px;text-align:left;letter-spacing:.1em;text-transform:uppercase}
+.admin-table td{padding:8px 10px;border-bottom:1px solid var(--line)}
+
+/* --- Apparition au scroll --- */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+}
+
+/* =========== Tablette & desktop =========== */
+@media (min-width:640px){
+  :root{--pad:32px}
+  .opts{grid-template-columns:1fr 1fr}
+  .header .btn--sm .long{display:inline}
+  .header .btn--sm .short{display:none}
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .quiz-body{padding:40px 40px 32px}
+}
+@media (min-width:900px){
+  :root{--pad:40px}
+  .nav{display:flex}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .card{padding:40px 34px}
+  .step{grid-template-columns:200px 1fr;padding:38px 0}
+  .launch{grid-template-columns:1fr 1.3fr}
+  .launch > div{padding:44px 40px}
+  .foot{flex-direction:row;justify-content:space-between;align-items:flex-end}
+  section.block{padding:130px 0}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="header">
+  <div class="wrap">
+    <a href="#top" class="logo" aria-label="FIGHT CONNECT — accueil">FIGHT <span class="red">CONNECT</span></a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="#concept">Concept</a>
+      <a href="#fonctionnement">Comment ça marche</a>
+      <a href="#questionnaire">Questionnaire</a>
+      <a href="#lancement">Lancement</a>
+    </nav>
+    <a href="#questionnaire" class="btn btn--sm"><span class="long">Rejoindre la liste d'attente</span><span class="short">Rejoindre</span></a>
+  </div>
+</header>
+
+<main id="top">
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap">
+    <span class="badge"><i></i>Lancement bientôt</span>
+    <h1 class="display">Trouve ton<br>partenaire de<br><span class="red">combat</span></h1>
+    <p class="lead">Sparring-partners, coachs et clubs près de chez toi : l'app qui connecte tous les pratiquants de sports de combat.</p>
+
+    <p class="countdown-label">Ouverture des portes le <strong id="launchDateLabel">—</strong></p>
+    <div class="countdown" role="timer" aria-live="off">
+      <div><b id="cdD">00</b><span>Jours</span></div>
+      <div><b id="cdH">00</b><span>Heures</span></div>
+      <div><b id="cdM">00</b><span>Min</span></div>
+      <div><b id="cdS">00</b><span>Sec</span></div>
+    </div>
+
+    <div class="hero-ctas">
+      <a href="#questionnaire" class="btn">Rejoindre la liste d'attente →</a>
+      <a href="#concept" class="btn btn--ghost">Découvrir le concept</a>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="ticker"></div>
+</div>
+
+<!-- ================= 01 CONCEPT ================= -->
+<section class="block" id="concept">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">01 / Le concept</span>
+      <h2 class="display h2">Fini de shadow-boxer <span class="red">seul</span></h2>
+      <p class="lead">Ton club ferme l'été, ton partenaire habituel a déménagé, tu veux bosser ton grappling avant une compète ? FIGHT CONNECT te met en relation avec les bons profils, au bon niveau, au bon endroit.</p>
+    </div>
+    <div class="grid-3 reveal">
+      <article class="card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2"/><path d="M2.5 20c.6-3.6 2.8-5.5 5.5-5.5s4.9 1.9 5.5 5.5M10.5 20c.6-3.6 2.8-5.5 5.5-5.5s4.9 1.9 5.5 5.5"/></svg>
+        <span class="num">— 01</span>
+        <h3>Trouve un sparring-partner</h3>
+        <p>Filtre par discipline, gabarit, niveau et distance. Trouve quelqu'un qui te pousse vraiment, sans te blesser.</p>
+      </article>
+      <article class="card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg>
+        <span class="num">— 02</span>
+        <h3>Rejoins une communauté</h3>
+        <p>Clubs, open mats, stages et événements près de chez toi. Rencontre ceux qui partagent ta discipline et ta mentalité.</p>
+      </article>
+      <article class="card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+        <span class="num">— 03</span>
+        <h3>Progresse avec les bons profils</h3>
+        <p>Coachs certifiés, partenaires expérimentés, compétiteurs : entoure-toi des personnes qui te font passer un cap.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 COMMENT ÇA MARCHE ================= -->
+<section class="block" id="fonctionnement">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">02 / Comment ça marche</span>
+      <h2 class="display h2">3 rounds. <span class="red">Pas plus.</span></h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <span class="big">01</span>
+        <div><h3>Crée ton profil</h3><p>Ton gabarit, ta catégorie de poids, ta ville et tes disponibilités. Deux minutes, pas de blabla.</p></div>
+      </div>
+      <div class="step reveal">
+        <span class="big">02</span>
+        <div><h3>Choisis ta discipline et ton niveau</h3><p>Boxe, MMA, JJB, muay thaï, judo, lutte, kick-boxing… Du débutant au compétiteur, chacun trouve son match.</p></div>
+      </div>
+      <div class="step reveal">
+        <span class="big">03</span>
+        <div><h3>Matche et entraîne-toi</h3><p>Échange, fixe ta session et monte sur le tapis. Note tes partenaires pour garder une communauté saine.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 QUESTIONNAIRE ================= -->
+<section class="block" id="questionnaire">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">03 / Questionnaire</span>
+      <h2 class="display h2">Monte sur le <span class="red">ring</span></h2>
+      <p class="lead">8 questions, moins d'une minute. Aide-nous à construire l'app dont tu as besoin et réserve ta place sur la liste d'attente.</p>
+    </div>
+
+    <div class="quiz reveal" id="quiz">
+      <div class="quiz-head"><span id="quizCount">Question 1 / 8</span><span id="quizPct">0 %</span></div>
+      <div class="progress" aria-hidden="true"><i id="quizBar"></i></div>
+      <form class="quiz-body" id="quizBody" novalidate></form>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 LANCEMENT ================= -->
+<section class="block" id="lancement">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">04 / Lancement</span>
+      <h2 class="display h2">Le combat <span class="red">commence</span> bientôt</h2>
+    </div>
+    <div class="launch reveal">
+      <div>
+        <p class="launch-date"><small>Date de sortie</small><span id="launchDateBig">—</span></p>
+        <p style="margin-top:18px">Les 100 premiers inscrits entrent avant tout le monde. Après, c'est file d'attente classique.</p>
+        <div class="stores">
+          <div class="store" aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.5-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.4z"/></svg>
+            <div><small>Bientôt disponible</small><b>App Store</b></div>
+          </div>
+          <div class="store" aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 1.8 13.4 12l-9.8 10.2c-.4-.2-.6-.7-.6-1.2V3c0-.5.2-1 .6-1.2zm11 11.4 2.6 2.7-11.6 6.6 9-9.3zm3.9-4.2 3 1.7c.9.5.9 1.9 0 2.4l-3 1.7-2.9-3 2.9-2.8zM5.6 1.5l11.6 6.6-2.6 2.7-9-9.3z"/></svg>
+            <div><small>Bientôt disponible</small><b>Google Play</b></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table class="perks">
+          <thead><tr><th colspan="2">Avantages premiers inscrits</th></tr></thead>
+          <tbody>
+            <tr><td>Accès bêta</td><td>Teste l'app en avant-première et influence les prochaines fonctionnalités.</td></tr>
+            <tr><td>Badge « Founder »</td><td>Un badge exclusif à vie sur ton profil : tu étais là dès le premier round.</td></tr>
+            <tr><td>Priorité de visibilité</td><td>Ton profil remonte en tête des recherches dans ta ville au lancement.</td></tr>
+            <tr><td>Ligne directe</td><td>Un canal privé avec l'équipe pour remonter tes idées et tes retours.</td></tr>
+          </tbody>
+        </table>
+        <a href="#questionnaire" class="btn" style="margin-top:26px">Je veux ma place →</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap foot">
+    <div>
+      <p class="logo">FIGHT <span class="red">CONNECT</span></p>
+      <p style="margin-top:8px;font-size:14px">L'app des pratiquants de sports de combat.</p>
+    </div>
+    <div>
+      <div class="socials">
+        <a id="igLink" href="#" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM21.9 7.1c-.1-1.6-.4-3-1.6-4.2S17.6 1.3 16 1.2C14.3 1.1 9.7 1.1 8 1.2c-1.6.1-3 .4-4.2 1.6S2.2 5.5 2.1 7.1C2 8.8 2 15.2 2.1 16.9c.1 1.6.4 3 1.6 4.2s2.6 1.5 4.2 1.6c1.7.1 6.3.1 8 0 1.6-.1 3-.4 4.2-1.6s1.5-2.6 1.6-4.2c.1-1.7.1-8.1 0-9.8zm-2.3 12.2a3.2 3.2 0 0 1-1.8 1.8c-1.3.5-4.3.4-5.8.4s-4.5.1-5.8-.4a3.2 3.2 0 0 1-1.8-1.8c-.5-1.3-.4-4.3-.4-5.8s-.1-4.5.4-5.8a3.2 3.2 0 0 1 1.8-1.8C7.5 3.4 10.5 3.5 12 3.5s4.5-.1 5.8.4a3.2 3.2 0 0 1 1.8 1.8c.5 1.3.4 4.3.4 5.8s.1 4.5-.4 5.8z"/></svg></a>
+        <a id="ttLink" href="#" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M19.6 7.7a5.6 5.6 0 0 1-3.3-1.1v7.6a6 6 0 1 1-5.2-6v3.1a3 3 0 1 0 2.1 2.9V1.5h3.1a4.4 4.4 0 0 0 3.3 4v2.2z"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap legal" style="margin-top:36px;padding-top:24px;border-top:1px solid var(--line)">
+    <span>© <span id="year"></span> FIGHT CONNECT. Tous droits réservés.</span>
+    <button type="button" data-open="legalModal">Mentions légales</button>
+    <button type="button" data-open="privacyModal">Politique de confidentialité (RGPD)</button>
+  </div>
+</footer>
+
+<!-- ================= MODALES ================= -->
+<div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+  <div class="modal-box">
+    <button class="close" data-close aria-label="Fermer">×</button>
+    <h3 id="legalTitle">Mentions légales</h3>
+    <h4>Éditeur du site</h4>
+    <p>[Nom / raison sociale] — [forme juridique] — [adresse] — SIRET : [à compléter] — Contact : [e-mail]. Directeur de la publication : [nom].</p>
+    <h4>Hébergement</h4>
+    <p>[Nom de l'hébergeur] — [adresse] — [téléphone].</p>
+    <h4>Propriété intellectuelle</h4>
+    <p>L'ensemble des contenus de ce site (textes, logo, éléments graphiques) est la propriété exclusive de FIGHT CONNECT. Toute reproduction sans autorisation est interdite.</p>
+  </div>
+</div>
+
+<div class="modal" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+  <div class="modal-box">
+    <button class="close" data-close aria-label="Fermer">×</button>
+    <h3 id="privacyTitle">Confidentialité</h3>
+    <h4>Données collectées</h4>
+    <p>Réponses au questionnaire (disciplines, niveau, fréquence, attentes, ville) et adresse e-mail.</p>
+    <h4>Finalités</h4>
+    <p>1) Étude de marché anonymisée pour concevoir l'application. 2) Information sur le lancement de FIGHT CONNECT et accès à la bêta, uniquement si tu y as consenti.</p>
+    <h4>Base légale & durée</h4>
+    <p>Consentement (art. 6.1.a RGPD). Données conservées jusqu'au lancement + 12 mois maximum, puis supprimées. Elles ne sont ni vendues ni cédées à des tiers.</p>
+    <h4>Tes droits</h4>
+    <p>Accès, rectification, effacement, opposition et retrait du consentement à tout moment : écris à [e-mail de contact]. Tu peux aussi saisir la CNIL (cnil.fr).</p>
+  </div>
+</div>
+
+<!-- Espace admin : ajoute #admin à l'URL pour l'ouvrir -->
+<div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="modal-box" style="max-width:980px">
+    <button class="close" data-close aria-label="Fermer">×</button>
+    <h3 id="adminTitle">Tableau de bord KPI</h3>
+    <p id="adminSource" style="font-size:13px"></p>
+    <div class="kpis">
+      <div class="kpi"><small>Inscriptions pré-launch</small><b id="kInscrits">0</b><span id="kObjectif"> / 100</span></div>
+      <div class="kpi"><small>Besoin confirmé (Oui)</small><b id="kBesoin">—</b><span id="kBesoinDet"></span></div>
+      <div class="kpi"><small>Intérêt moyen</small><b id="kInteret">—</b><span> / 5</span></div>
+    </div>
+    <div class="admin-actions">
+      <button class="btn btn--sm" id="exportCsv">Exporter en CSV</button>
+      <button class="btn btn--sm btn--ghost" id="copyCsv">Copier le CSV</button>
+      <button class="btn btn--sm btn--ghost" id="clearData">Vider les réponses locales</button>
+    </div>
+    <table class="admin-table" id="adminTable"></table>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURATION — modifie ici
+   ========================================================= */
+const CONFIG = {
+  // Date & heure de lancement (heure de Paris). Format ISO.
+  LAUNCH_DATE: '2027-03-01T18:00:00+01:00',
+  // Objectif de la liste d'attente
+  WAITLIST_GOAL: 100,
+  // URL du Google Apps Script (voir google-apps-script.gs). Laisser vide = stockage local uniquement.
+  ENDPOINT: '',
+  INSTAGRAM_URL: 'https://instagram.com/fightconnect.app',
+  INSTAGRAM_HANDLE: '@fightconnect.app',
+  TIKTOK_URL: 'https://tiktok.com/@fightconnect.app'
+};
+
+/* ---------- Utilitaires ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('#year').textContent = new Date().getFullYear();
+$('#igLink').href = CONFIG.INSTAGRAM_URL;
+$('#ttLink').href = CONFIG.TIKTOK_URL;
+
+/* ---------- Bandeau disciplines ---------- */
+(() => {
+  const d = ['Boxe anglaise','MMA','Jiu-jitsu brésilien','Muay thaï','Judo','Lutte','Kick-boxing','Grappling','Sambo','Karaté'];
+  const html = d.map(x => `<span>${x}</span><span class="dot">■</span>`).join('');
+  $('#ticker').innerHTML = html + html; // doublé pour la boucle infinie
+})();
+
+/* ---------- Compte à rebours ---------- */
+(() => {
+  const target = new Date(CONFIG.LAUNCH_DATE);
+  const dateFmt = target.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+  $('#launchDateLabel').textContent = dateFmt;
+  $('#launchDateBig').textContent = target.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' }).replace('.', '');
+  const tick = () => {
+    let diff = Math.max(0, target - Date.now());
+    const d = Math.floor(diff / 864e5); diff -= d * 864e5;
+    const h = Math.floor(diff / 36e5);  diff -= h * 36e5;
+    const m = Math.floor(diff / 6e4);   diff -= m * 6e4;
+    const s = Math.floor(diff / 1e3);
+    $('#cdD').textContent = pad(d); $('#cdH').textContent = pad(h);
+    $('#cdM').textContent = pad(m); $('#cdS').textContent = pad(s);
+  };
+  tick(); setInterval(tick, 1000);
+})();
+
+/* ---------- Apparition au scroll ---------- */
+(() => {
+  const els = $$('.reveal');
+  if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('visible')); return; }
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+  }), { threshold: .12 });
+  els.forEach(e => io.observe(e));
+})();
+
+/* =========================================================
+   STOCKAGE DES RÉPONSES
+   - localStorage (test / démo, propre à chaque navigateur)
+   - + envoi vers CONFIG.ENDPOINT (Google Sheets) pour la vraie collecte
+   ========================================================= */
+const Store = (() => {
+  const KEY = 'fightconnect_responses_v1';
+  let memory = [];
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return memory; } };
+  const write = rows => { memory = rows; try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch {} };
+  return {
+    all: read,
+    add(row) {
+      const rows = read();
+      const i = rows.findIndex(r => r.email && r.email === row.email);
+      if (i > -1) rows[i] = row; else rows.push(row); // pas de doublon d'e-mail
+      write(rows);
+    },
+    clear() { write([]); }
+  };
+})();
+
+async function sendRemote(row) {
+  if (!CONFIG.ENDPOINT) return;
+  try {
+    // text/plain évite le preflight CORS avec Google Apps Script
+    await fetch(CONFIG.ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(row) });
+  } catch (e) { console.warn('Envoi distant impossible, réponse conservée localement.', e); }
+}
+
+/* =========================================================
+   QUESTIONNAIRE MULTI-ÉTAPES
+   ========================================================= */
+const QUESTIONS = [
+  { id: 'sports', type: 'multi', title: 'Quel(s) sport(s) de combat pratiques-tu ?', hint: 'Plusieurs réponses possibles.',
+    options: ['Boxe anglaise', 'MMA', 'JJB', 'Muay thaï', 'Judo', 'Lutte', 'Kick-boxing', 'Autre'] },
+  { id: 'niveau', type: 'single', title: 'Ton niveau ?', hint: 'Sois honnête, personne ne regarde.',
+    options: ['Débutant', 'Intermédiaire', 'Confirmé', 'Compétiteur'] },
+  { id: 'frequence', type: 'single', title: 'À quelle fréquence t\'entraînes-tu ?', hint: 'En moyenne, sur une semaine.',
+    options: ['Moins d\'1 fois / semaine', '1 à 2 fois / semaine', '3 à 4 fois / semaine', '5 fois ou plus / semaine'] },
+  { id: 'difficulte', type: 'single', title: 'As-tu déjà eu du mal à trouver un partenaire d\'entraînement ?', hint: '',
+    options: ['Oui', 'Non'] },
+  { id: 'interet', type: 'scale', title: 'Utiliserais-tu une app pour trouver des partenaires ?', hint: '1 = jamais · 5 = carrément' },
+  { id: 'attentes', type: 'multi', title: 'Qu\'attends-tu en priorité d\'une telle app ?', hint: 'Plusieurs réponses possibles.',
+    options: ['Sparring', 'Coachs', 'Clubs', 'Événements', 'Communauté'] },
+  { id: 'ville', type: 'text', title: 'Ta ville ?', hint: 'Pour savoir où lancer en premier.', placeholder: 'Ex. : Paris, Lyon, Marseille…' },
+  { id: 'email', type: 'email', title: 'Ton e-mail', hint: 'Pour être prévenu(e) du lancement et recevoir ton accès bêta.', placeholder: 'ton@email.com' }
+];
+
+const Quiz = (() => {
+  const form = $('#quizBody');
+  const answers = { sports: [], attentes: [] };
+  let step = 0, consent = false;
+
+  function updateHead() {
+    const total = QUESTIONS.length;
+    const pct = Math.round((step / total) * 100);
+    $('#quizCount').textContent = step < total ? `Question ${step + 1} / ${total}` : 'Terminé';
+    $('#quizPct').textContent = pct + ' %';
+    $('#quizBar').style.width = pct + '%';
+  }
+
+  function render() {
+    updateHead();
+    if (step >= QUESTIONS.length) return renderDone();
+    const q = QUESTIONS[step];
+    let field = '';
+
+    if (q.type === 'multi' || q.type === 'single') {
+      const role = q.type === 'single' ? 'radio' : 'checkbox';
+      field = `<div class="opts" role="${q.type === 'single' ? 'radiogroup' : 'group'}" aria-label="${esc(q.title)}">` +
+        q.options.map(o => {
+          const on = q.type === 'multi' ? answers[q.id].includes(o) : answers[q.id] === o;
+          return `<button type="button" class="opt" role="${role}" aria-checked="${on}" data-val="${esc(o)}"><span class="box"></span>${esc(o)}</button>`;
+        }).join('') + '</div>';
+    } else if (q.type === 'scale') {
+      field = `<div class="scale" role="radiogroup" aria-label="${esc(q.title)}">` +
+        [1,2,3,4,5].map(n => `<button type="button" class="opt" role="radio" aria-checked="${answers.interet === n}" data-val="${n}">${n}</button>`).join('') +
+        `</div><div class="scale-legend"><span>Pas du tout</span><span>À fond</span></div>`;
+    } else if (q.type === 'text') {
+      field = `<label class="sr-only" for="f-${q.id}">${esc(q.title)}</label>
+        <input class="field" id="f-${q.id}" type="text" autocomplete="address-level2" placeholder="${esc(q.placeholder)}" value="${esc(answers[q.id] || '')}">`;
+    } else if (q.type === 'email') {
+      field = `<label class="sr-only" for="f-email">${esc(q.title)}</label>
+        <input class="field" id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="${esc(q.placeholder)}" value="${esc(answers.email || '')}">
+        <label class="consent"><input type="checkbox" id="f-consent" ${consent ? 'checked' : ''}>
+          <span>J'accepte que FIGHT CONNECT utilise mon adresse e-mail pour me prévenir du lancement de l'application et m'envoyer mon accès bêta. Mes réponses au questionnaire sont utilisées de façon anonymisée pour l'étude de marché. Je peux me désinscrire à tout moment. <button type="button" style="text-decoration:underline;color:#fff;font-size:13px" data-open="privacyModal">En savoir plus</button></span>
+        </label>`;
+    }
+
+    const last = step === QUESTIONS.length - 1;
+    form.innerHTML = `<div class="anim-in">
+        <h3 class="q-title">${esc(q.title)}</h3>
+        <p class="q-hint">${esc(q.hint)}</p>
+        ${field}
+        <p class="error" id="qErr" role="alert"></p>
+      </div>
+      <div class="quiz-nav">
+        <button type="button" class="btn btn--ghost btn--sm" id="qPrev" ${step === 0 ? 'disabled' : ''}>← Retour</button>
+        <button type="submit" class="btn btn--sm" id="qNext">${last ? 'Valider mon inscription' : 'Suivant →'}</button>
+      </div>`;
+
+    // Interactions
+    $$('.opt', form).forEach(btn => btn.addEventListener('click', () => {
+      const val = q.type === 'scale' ? Number(btn.dataset.val) : btn.dataset.val;
+      if (q.type === 'multi') {
+        const arr = answers[q.id];
+        const i = arr.indexOf(val);
+        i > -1 ? arr.splice(i, 1) : arr.push(val);
+        btn.setAttribute('aria-checked', String(i === -1));
+      } else {
+        answers[q.id] = val;
+        $$('.opt', form).forEach(b => b.setAttribute('aria-checked', String(b === btn)));
+        setTimeout(next, 260); // choix unique : on avance tout seul
+      }
+      $('#qErr').textContent = '';
+    }));
+    const input = $('.field', form);
+    if (input) { if (window.matchMedia('(min-width:900px)').matches) input.focus(); }
+    const c = $('#f-consent', form);
+    if (c) c.addEventListener('change', () => { consent = c.checked; });
+    $('#qPrev').addEventListener('click', () => { if (step > 0) { step--; render(); } });
+  }
+
+  function validate() {
+    const q = QUESTIONS[step];
+    const err = msg => { $('#qErr').textContent = msg; return false; };
+    if (q.type === 'multi' && !answers[q.id].length) return err('Choisis au moins une réponse.');
+    if ((q.type === 'single' || q.type === 'scale') && answers[q.id] == null) return err('Choisis une réponse.');
+    if (q.type === 'text') {
+      const v = $('#f-' + q.id).value.trim();
+      if (v.length < 2) return err('Indique ta ville.');
+      answers[q.id] = v;
+    }
+    if (q.type === 'email') {
+      const v = $('#f-email').value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return err('Cet e-mail ne semble pas valide.');
+      answers.email = v;
+      if (!$('#f-consent').checked) return err('Coche la case de consentement pour rejoindre la liste d\'attente.');
+    }
+    return true;
+  }
+
+  function next() {
+    if (!validate()) return;
+    if (step === QUESTIONS.length - 1) submit();
+    step++; render();
+  }
+
+  function submit() {
+    const row = {
+      date: new Date().toISOString(),
+      email: answers.email,
+      ville: answers.ville,
+      sports: answers.sports.join(' | '),
+      niveau: answers.niveau,
+      frequence: answers.frequence,
+      difficulte_partenaire: answers.difficulte,
+      interet_app: answers.interet,
+      attentes: answers.attentes.join(' | '),
+      consentement_email: 'Oui',
+      source: new URLSearchParams(location.search).get('utm_source') || (document.referrer ? new URL(document.referrer).hostname : 'direct')
+    };
+    Store.add(row);
+    sendRemote(row);
+  }
+
+  function renderDone() {
+    form.innerHTML = `<div class="done anim-in">
+      <h3 class="display">T'es dans<br>le <span class="red">game.</span></h3>
+      <p>Ta place est réservée sur la liste d'attente. Tu recevras ton accès bêta et ton badge Founder dès l'ouverture. En attendant, suis-nous sur Instagram pour les coulisses du lancement.</p>
+      <a class="btn" href="${esc(CONFIG.INSTAGRAM_URL)}" target="_blank" rel="noopener">Suivre ${esc(CONFIG.INSTAGRAM_HANDLE)} →</a>
+    </div>`;
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); next(); });
+  render();
+})();
+
+/* =========================================================
+   MODALES + ESPACE ADMIN (KPI & export CSV)
+   ========================================================= */
+function openModal(id) { $('#' + id).classList.add('open'); document.body.style.overflow = 'hidden'; if (id === 'adminModal') renderAdmin(); }
+function closeModal(m) { m.classList.remove('open'); document.body.style.overflow = ''; if (m.id === 'adminModal' && location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search); }
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openModal(o.dataset.open); }
+  if (e.target.matches('[data-close]') || e.target.classList.contains('modal')) closeModal(e.target.closest('.modal'));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.modal.open').forEach(closeModal); });
+const checkAdmin = () => { if (location.hash === '#admin') openModal('adminModal'); };
+window.addEventListener('hashchange', checkAdmin); checkAdmin();
+
+const COLS = ['date','email','ville','sports','niveau','frequence','difficulte_partenaire','interet_app','attentes','consentement_email','source'];
+
+function computeKpis(rows) {
+  const inscrits = rows.filter(r => r.email).length;
+  const oui = rows.filter(r => r.difficulte_partenaire === 'Oui').length;
+  const answered = rows.filter(r => r.difficulte_partenaire).length;
+  const notes = rows.map(r => Number(r.interet_app)).filter(Boolean);
+  return {
+    inscrits,
+    besoinPct: answered ? Math.round(oui / answered * 100) : null,
+    oui, non: answered - oui,
+    interet: notes.length ? (notes.reduce((a, b) => a + b, 0) / notes.length) : null
+  };
+}
+
+function renderAdmin() {
+  const rows = Store.all();
+  const k = computeKpis(rows);
+  $('#adminSource').textContent = CONFIG.ENDPOINT
+    ? 'Réponses de ce navigateur. La collecte complète est dans ton Google Sheet (onglet « KPI »).'
+    : 'Mode local : seules les réponses saisies dans ce navigateur apparaissent. Renseigne CONFIG.ENDPOINT pour centraliser toutes les réponses.';
+  $('#kInscrits').textContent = k.inscrits;
+  $('#kObjectif').textContent = ` / ${CONFIG.WAITLIST_GOAL} (${Math.round(k.inscrits / CONFIG.WAITLIST_GOAL * 100)} %)`;
+  $('#kBesoin').textContent = k.besoinPct == null ? '—' : k.besoinPct + ' %';
+  $('#kBesoinDet').textContent = k.besoinPct == null ? '' : ` ${k.oui} oui · ${k.non} non`;
+  $('#kInteret').textContent = k.interet == null ? '—' : k.interet.toFixed(1).replace('.', ',');
+  $('#adminTable').innerHTML = rows.length
+    ? `<thead><tr>${COLS.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${COLS.map(c => `<td>${esc(r[c] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>`
+    : '<tbody><tr><td>Aucune réponse pour le moment.</td></tr></tbody>';
+}
+
+function toCsv(rows) {
+  const cell = v => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return '﻿' + [COLS.join(';'), ...rows.map(r => COLS.map(c => cell(r[c])).join(';'))].join('\r\n'); // ; + BOM = ouverture propre dans Excel FR
+}
+
+$('#exportCsv').addEventListener('click', () => {
+  const blob = new Blob([toCsv(Store.all())], { type: 'text/csv;charset=utf-8' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `fightconnect_reponses_${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.appendChild(a); a.click(); a.remove();
+});
+$('#copyCsv').addEventListener('click', async e => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText(toCsv(Store.all()).slice(1)); b.textContent = 'CSV copié ✓'; }
+  catch { b.textContent = 'Copie impossible'; }
+  setTimeout(() => { b.textContent = 'Copier le CSV'; }, 2000);
+});
+// Suppression en deux clics (pas de confirm() bloquant)
+let clearArmed = false;
+$('#clearData').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!Store.all().length) return;
+  if (!clearArmed) { clearArmed = true; b.textContent = 'Confirmer la suppression ?'; setTimeout(() => { clearArmed = false; b.textContent = 'Vider les réponses locales'; }, 3000); return; }
+  clearArmed = false; Store.clear(); renderAdmin(); b.textContent = 'Vider les réponses locales';
+});
+</script>
+</body>
+</html>
